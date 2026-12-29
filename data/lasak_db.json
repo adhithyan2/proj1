@@ -1,0 +1,329 @@
+{
+  "settings": {
+    "passingMarks": 70,
+    "xpLesson": 50,
+    "xpSimulation": 100,
+    "aiProviderConfigured": false
+  },
+  "users": [
+    {
+      "id": "u_admin",
+      "email": "admin@lasakedu.in",
+      "passwordHash": "7a7a01687079c5cf61c0f9886686ec94:89b009682a6f05a1637a7c8019f4f519f9b61f64288cbc75e0c052a70f2be941301dcce45274ef62f5520a1c00e9b22963f1cb8eb14d3a5b61caef0073fb75ff",
+      "fullName": "LASAK Admin",
+      "role": "ADMIN",
+      "isActive": true,
+      "createdAt": "2026-12-29T10:44:28.766Z"
+    },
+    {
+      "id": "u_staff",
+      "email": "mentor@lasakedu.in",
+      "passwordHash": "0de29665c319c795746fb61765209bf3:499ac83473cb74b810223164c0c8a1c495005818b79504480c9d2ec6c2e5aca33732bef37ecc7a53ceb8bd20ed73174d6ec2a4fa79efe8bc0bf5d3b5a59a2e92",
+      "fullName": "Meera K. (Mentor)",
+      "role": "STAFF",
+      "isActive": true,
+      "createdAt": "2026-12-29T10:44:28.812Z"
+    },
+    {
+      "id": "u_student",
+      "email": "student@lasakedu.in",
+      "passwordHash": "7e8975cfae300e6f32e4a3b39045b9c3:2c2743394f56b6e6dbf97fbe992605f58b35d258d562456c1a86c3beeca84d2447ae31ca772b7f4fb0f15c051ad517dae42a4e84ba681aa7467e13597ea5ec83",
+      "fullName": "Agency Student",
+      "role": "STUDENT",
+      "isActive": true,
+      "createdAt": "2026-12-29T10:44:28.864Z"
+    }
+  ],
+  "staffAssignments": [
+    {
+      "staffId": "u_staff",
+      "studentId": "u_student"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "number": 1,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Digital Marketing Fundamentals",
+      "skill": "Digital Marketing Fundamentals",
+      "xp": 200,
+      "durationMins": 120,
+      "isBoss": false,
+      "desc": "Core marketing funnels, buyer personas, value propositions, and agency workflows."
+    },
+    {
+      "id": "m02",
+      "number": 2,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Website & Landing Page Marketing",
+      "skill": "Digital Marketing Fundamentals",
+      "xp": 250,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "High-converting landing page anatomy, CTAs, trust signals, and UX fundamentals."
+    },
+    {
+      "id": "m03",
+      "number": 3,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Search Engine Optimization (SEO)",
+      "skill": "SEO",
+      "xp": 300,
+      "durationMins": 210,
+      "isBoss": false,
+      "desc": "On-page SEO, technical audits, heading structure, metadata, and keyword research."
+    },
+    {
+      "id": "m04",
+      "number": 4,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Content Marketing",
+      "skill": "Content Marketing",
+      "xp": 250,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "Content strategy, blog outlines, audience briefs, and editorial calendars."
+    },
+    {
+      "id": "m05",
+      "number": 5,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Social Media Marketing",
+      "skill": "Social Media Marketing",
+      "xp": 250,
+      "durationMins": 180,
+      "isBoss": false,
+      "desc": "Platform strategy, reels planning, caption writing, and engagement analysis."
+    },
+    {
+      "id": "m06",
+      "number": 6,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Google Ads & Paid Search",
+      "skill": "Google Ads",
+      "xp": 350,
+      "durationMins": 210,
+      "isBoss": false,
+      "desc": "Search campaigns, ad groups, keyword match types, ad copy, and simulated budgets."
+    },
+    {
+      "id": "m07",
+      "number": 7,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Meta Ads & Social Media Advertising",
+      "skill": "Meta Ads",
+      "xp": 350,
+      "durationMins": 180,
+      "isBoss": false,
+      "desc": "Campaign objectives, audience targeting, creatives, and funnel planning."
+    },
+    {
+      "id": "m08",
+      "number": 8,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Email Marketing and Lead Nurturing",
+      "skill": "Email Marketing",
+      "xp": 250,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "Segmentation, nurture sequences, subject lines, and open/click analysis."
+    },
+    {
+      "id": "m09",
+      "number": 9,
+      "phase": 1,
+      "phaseTitle": "PHASE 1 – MASTER DIGITAL MARKETING",
+      "title": "Web Analytics and GA4",
+      "skill": "Marketing Analytics",
+      "xp": 500,
+      "durationMins": 240,
+      "isBoss": true,
+      "desc": "BOSS: Traffic trends, conversions, CTR, CPC, CPA, ROAS, and reporting."
+    },
+    {
+      "id": "m10",
+      "number": 10,
+      "phase": 2,
+      "phaseTitle": "PHASE 2 – UNDERSTAND & APPLY AI",
+      "title": "AI Tools Exploration and Fact-Check Challenge",
+      "skill": "Generative AI",
+      "xp": 300,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "Compare AI tools, spot hallucinations, and fact-check marketing claims."
+    },
+    {
+      "id": "m11",
+      "number": 11,
+      "phase": 2,
+      "phaseTitle": "PHASE 2 – UNDERSTAND & APPLY AI",
+      "title": "Build a Marketing Prompt Library",
+      "skill": "Generative AI",
+      "xp": 300,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "Design reusable prompts for SEO, ads, email, and social content."
+    },
+    {
+      "id": "m12",
+      "number": 12,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "Design Your First AI Agent on Paper",
+      "skill": "AI Agents",
+      "xp": 300,
+      "durationMins": 120,
+      "isBoss": false,
+      "desc": "Map triggers, inputs, tools, outputs, and human approval before automating."
+    },
+    {
+      "id": "m13",
+      "number": 13,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "AI Agents for Digital Marketing",
+      "skill": "AI Agents",
+      "xp": 350,
+      "durationMins": 180,
+      "isBoss": false,
+      "desc": "Agent architectures tailored to real digital marketing agency workflows."
+    },
+    {
+      "id": "m14",
+      "number": 14,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "Build Your First Automated Marketing Workflow",
+      "skill": "Marketing Automation",
+      "xp": 400,
+      "durationMins": 210,
+      "isBoss": false,
+      "desc": "Build, validate, and simulate your first end-to-end marketing automation."
+    },
+    {
+      "id": "m15",
+      "number": 15,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "Build a Weekly Marketing Report Agent",
+      "skill": "Marketing Analytics",
+      "xp": 400,
+      "durationMins": 180,
+      "isBoss": false,
+      "desc": "Automate KPI summaries and weekly insights from marketing data."
+    },
+    {
+      "id": "m16",
+      "number": 16,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "Design an AI-Assisted Lead Management System",
+      "skill": "AI Agents",
+      "xp": 450,
+      "durationMins": 210,
+      "isBoss": false,
+      "desc": "Lead capture, AI scoring, CRM routing, and human approval."
+    },
+    {
+      "id": "m17",
+      "number": 17,
+      "phase": 3,
+      "phaseTitle": "PHASE 3 – LEARN AI AGENTS FOR MARKETING",
+      "title": "Create a Security & Risk Plan for Your AI Agent",
+      "skill": "AI Agents",
+      "xp": 350,
+      "durationMins": 150,
+      "isBoss": false,
+      "desc": "Guardrails, privacy, approvals, and risk mitigation."
+    },
+    {
+      "id": "m18",
+      "number": 18,
+      "phase": 4,
+      "phaseTitle": "PHASE 4 – BUILD YOUR CAPSTONE",
+      "title": "Final Capstone: AI-Powered Digital Marketing Agent",
+      "skill": "AI Agents",
+      "xp": 1000,
+      "durationMins": 600,
+      "isBoss": true,
+      "desc": "FINAL BOSS: Complete 16-deliverable AI-powered digital marketing agency capstone."
+    }
+  ],
+  "progress": {
+    "u_student": {
+      "m01": {
+        "status": "AVAILABLE",
+        "stepCompleted": 0,
+        "bestScore": 0,
+        "updatedAt": "2026-12-29T10:44:28.864Z"
+      }
+    }
+  },
+  "xpTransactions": [],
+  "submissions": [
+    {
+      "id": "sub_1",
+      "studentId": "u_student",
+      "studentName": "Agency Student",
+      "moduleId": "m01",
+      "title": "M01 – Buyer Persona & Funnel Plan",
+      "content": "Initial draft funnel mapping awareness, consideration, and conversion stages for a local clinic.",
+      "status": "SUBMITTED",
+      "marks": null,
+      "feedback": "",
+      "submittedAt": "2026-12-29T10:44:28.864Z"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf_1",
+      "studentId": "u_student",
+      "name": "Lead Qualification Agent",
+      "nodes": [
+        {
+          "type": "TRIGGER",
+          "label": "Lead Form Submitted"
+        },
+        {
+          "type": "INPUT",
+          "label": "Collect Lead Information"
+        },
+        {
+          "type": "AI_PROCESS",
+          "label": "AI Lead Classification"
+        },
+        {
+          "type": "APPROVAL",
+          "label": "Human Staff Approval"
+        },
+        {
+          "type": "OUTPUT",
+          "label": "Create Follow-up Draft"
+        }
+      ],
+      "executions": [],
+      "updatedAt": "2026-12-29T10:44:28.864Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "n_1",
+      "userId": "u_student",
+      "title": "Welcome to LASAK EDU",
+      "message": "Start Module 01: Digital Marketing Fundamentals to earn your first XP.",
+      "isRead": false,
+      "createdAt": "2026-12-29T10:44:28.864Z"
+    }
+  ],
+  "auditLogs": [],
+  "certificates": []
+}

@@ -367,26 +367,41 @@
       </div>
       <div class="modal-actions">
         <button class="btn btn-primary" onclick="closeTopicModal()">Close</button>
-        <button class="btn btn-accent" onclick="alert('Phase 4 will connect this button to the full 6-step Topic Player with backend persistence.')">Start Learning</button>
+        <button class="btn btn-accent" onclick="closeTopicModal(); switchView('simulations');">Open Practice Lab</button>
       </div>
     </div>
   </div>
 
-  <!-- Auth / Role Switcher Modal -->
+  <!-- Real Backend Login Modal -->
   <div class="modal-backdrop" id="auth-modal">
     <div class="modal">
       <div class="modal-head">
         <div>
-          <span class="badge badge-teal">DEMO AUTH</span>
-          <h3>Switch Role – LASAK EDU</h3>
+          <span class="badge badge-teal">SECURE SIGN IN</span>
+          <h3>Sign In to LASAK EDU</h3>
         </div>
         <button class="modal-close" onclick="closeAuthModal()">&times;</button>
       </div>
-      <p class="muted" style="margin-bottom:14px;">Select a role to preview RBAC-protected dashboards. Backend session auth will replace demo switching in Phase 3.</p>
-      <div class="role-grid">
-        <button class="btn btn-primary" onclick="setRole('student')">Student Portal</button>
-        <button class="btn btn-accent" onclick="setRole('staff')">Staff / Mentor</button>
-        <button class="btn btn-primary" style="background:var(--teal);" onclick="setRole('admin')">Admin Console</button>
+      <p class="muted" style="margin-bottom:14px;">Authenticate with your real backend account (HttpOnly session cookie + RBAC).</p>
+      <form id="login-form" onsubmit="handleLogin(event)" style="display:grid; gap:12px;">
+        <div>
+          <label class="kpi-label" for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="student@lasakedu.in"
+            style="width:100%; margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#060911; color:var(--text);" />
+        </div>
+        <div>
+          <label class="kpi-label" for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            style="width:100%; margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#060911; color:var(--text);" />
+        </div>
+        <div id="login-error" class="muted" style="color:#f87171; min-height:18px;"></div>
+        <button class="btn btn-accent" type="submit" id="login-submit-btn">Sign In</button>
+      </form>
+      <div style="margin-top:14px; font-size:12px; color:var(--muted); line-height:1.6;">
+        <strong>Demo accounts:</strong><br>
+        Student: <code>student@lasakedu.in</code> / <code>Student@123</code><br>
+        Mentor: <code>mentor@lasakedu.in</code> / <code>Mentor@123</code><br>
+        Admin: <code>admin@lasakedu.in</code> / <code>Admin@123</code>
       </div>
     </div>
   </div>

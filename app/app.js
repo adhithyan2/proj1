@@ -106,6 +106,7 @@ function runWorkflowSim() {
 }
 
 function openAuthModal() {
+  document.getElementById("login-error").textContent = "";
   document.getElementById("auth-modal").classList.add("open");
 }
 
@@ -113,18 +114,132 @@ function closeAuthModal() {
   document.getElementById("auth-modal").classList.remove("open");
 }
 
-function setRole(role) {
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  const errEl = document.getElementById("login-error");
+  const btn = document.getElementById("login-submit-btn");
+  errEl.textContent = "";
+  btn.disabled = true;
+  btn.textContent = "Signing in...";
+
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || "Login failed.";
+      return;
+    }
+    applyAuthenticatedUser(data.user);
+    closeAuthModal();
+  } catch {
+    errEl.textContent = "Unable to reach server. Make sure node server/server.js is running.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+}
+
+async function loadDashboard() {
+  try {
+    const res = await fetch("/api/dashboard");
+    if (!res.ok) return;
+    const data = await res.json();
+
+    // Update topbar & KPIs from real DB records
+    const xpPill = document.querySelector(".pill-xp");
+    const lvlPill = document.querySelector(".pill-level");
+    const streakEl = document.getElementById("streak-display");
+    if (xpPill) xpPill.textContent = `⚡ ${data.totalXp} XP`;
+    if (lvlPill) lvlPill.textContent = `Lvl ${data.level}`;
+    if (streakEl) streakEl.textContent = `🔥 ${data.streakDays} Days`;
+
+    const kpis = document.querySelectorAll("#view-dashboard .kpi");
+    if (kpis.length >= 4) {
+      kpis[0].querySelector(".kpi-value").textContent = `${data.progressPercent}%`;
+      kpis[0].querySelector(".progress-fill").style.width = `${data.progressPercent}%`;
+      kpis[0].querySelector(".kpi-foot").textContent = `${data.completedModules} of ${data.totalModules} modules completed`;
+      kpis[1].querySelector(".kpi-value").textContent = data.totalXp;
+      kpis[1].querySelector(".kpi-foot").textContent = `Level ${data.level} (DB-backed)`;
+      kpis[3].querySelector(".kpi-value").textContent = data.pendingSubmissions;
+    }
+
+    // Real leaderboard from DB
+    const lb = document.querySelector(".leaderboard");
+    if (lb && Array.isArray(data.leaderboard)) {
+      lb.innerHTML = data.leaderboard.length
+        ? data.leaderboard.map((u, i) => `<li class="${u.isMe ? 'me' : ''}"><span>${i + 1}. ${u.name}</span><span>${u.xp} XP</span></li>`).join("")
+        : `<li><span class="muted">No student XP recorded yet.</span></li>`;
+    }
+
+    // Real module states on World Map
+    if (Array.isArray(data.modules)) {
+      const container = document.getElementById("worldmap-container");
+      const groups = {};
+      for (const m of data.modules) {
+        if (!groups[m.phaseTitle]) groups[m.phaseTitle] = [];
+        groups[m.phaseTitle].push(m);
+      }
+      container.innerHTML = Object.entries(groups).map(([phaseName, mods]) => `
+        <div class="phase-block">
+          <div class="phase-title">${phaseName}</div>
+          <div class="nodes-grid">
+            ${mods.map(m => {
+              const cls = m.status === "COMPLETED" ? "done" : m.status === "AVAILABLE" ? "current" : m.isBoss ? "boss" : "locked";
+              return `
+                <div class="map-node ${cls}" onclick="openTopicModal('${m.id}')">
+                  <div class="node-top">
+                    <span>MODULE ${String(m.number).padStart(2, "0")}</span>
+                    <span>${m.status}</span>
+                  </div>
+                  <div class="node-title">${m.title}</div>
+                  <div class="node-xp">&#9889; +${m.xp} XP &bull; ${Math.round(m.durationMins / 60 * 10) / 10}h</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+  } catch (err) {
+    console.error("Dashboard load error:", err);
+  }
+}
+
+function applyAuthenticatedUser(user) {
+  const role = user.role.toLowerCase();
   currentRole = role;
-  document.getElementById("role-badge-label").textContent = "Active Role: " + role.toUpperCase();
+  document.getElementById("role-badge-label").textContent = `${user.fullName} (${user.role})`;
   const staffBtn = document.querySelector('.nav-item[data-view="staff"]');
   const adminBtn = document.querySelector('.nav-item[data-view="admin"]');
   if (staffBtn) staffBtn.style.display = (role === "staff" || role === "admin") ? "flex" : "none";
   if (adminBtn) adminBtn.style.display = (role === "admin") ? "flex" : "none";
-  closeAuthModal();
+  loadDashboard();
   if (role === "staff") switchView("staff");
   else if (role === "admin") switchView("admin");
   else switchView("dashboard");
 }
+
+async function checkSession() {
+  try {
+    const res = await fetch("/api/auth/me");
+    if (res.ok) {
+      const data = await res.json();
+      applyAuthenticatedUser(data.user);
+    } else {
+      openAuthModal();
+    }
+  } catch {
+    openAuthModal();
+  }
+}
+
+checkSession();
 
 function renderReviewQueue() {
   const body = document.getElementById("review-queue-body");
