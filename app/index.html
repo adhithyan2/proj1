@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LASAK EDU – Digital Marketing with AI Agents</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">L</div>
+        <div>
+          <div class="brand-name">LASAK EDU</div>
+          <div class="brand-sub">AI Marketing Agency Lab</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span>&#9632;</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="worldmap">
+          <span>&#9733;</span> Course World Map
+        </button>
+        <button class="nav-item" data-view="simulations">
+          <span>&#9881;</span> Simulation Lab
+        </button>
+        <button class="nav-item" data-view="workflow">
+          <span>&#10148;</span> AI Workflow Builder
+        </button>
+        <button class="nav-item" data-view="profile" data-roles="student">
+          <span>&#9787;</span> Profile &amp; Skills
+        </button>
+        <button class="nav-item" data-view="staff" data-roles="staff,admin" style="display:none;">
+          <span>&#128101;</span> Staff Dashboard
+        </button>
+        <button class="nav-item" data-view="admin" data-roles="admin" style="display:none;">
+          <span>&#9881;</span> Admin Console
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="streak-card">
+          <div class="streak-title" id="role-badge-label">Active Role: STUDENT</div>
+          <div class="streak-value" id="streak-display">&#128293; 12 Days</div>
+          <button class="btn btn-primary btn-sm" style="width:100%; margin-top:8px;" onclick="openAuthModal()">Switch Role / Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Student Dashboard</h1>
+          <p class="subtitle" id="page-subtitle">Welcome back, Agency Intern &bull; Digital Marketing with AI Agents</p>
+        </div>
+        <div class="topbar-stats">
+          <div class="pill pill-xp">&#9889; 1,450 XP</div>
+          <div class="pill pill-level">Lvl 5 &bull; Strategist</div>
+          <div class="avatar">A</div>
+        </div>
+      </header>
+
+      <!-- VIEW: DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="kpi-grid">
+          <div class="card kpi">
+            <div class="kpi-label">Course Progress</div>
+            <div class="kpi-value">28%</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:28%"></div></div>
+            <div class="kpi-foot">5 of 18 modules completed</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Total XP Earned</div>
+            <div class="kpi-value text-blue">1,450</div>
+            <div class="kpi-foot">+180 XP this week</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Earned Badges</div>
+            <div class="kpi-value text-gold">6 / 24</div>
+            <div class="kpi-foot">Latest: SEO Scout</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Pending Assignments</div>
+            <div class="kpi-value text-teal">2</div>
+            <div class="kpi-foot">Next due in 3 days</div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Continue Learning</h3>
+              <button class="btn btn-primary btn-sm" onclick="switchView('worldmap')">Open World Map</button>
+            </div>
+            <div class="continue-box">
+              <div>
+                <span class="badge badge-purple">PHASE 1 &bull; CURRENT</span>
+                <h4>Module 06: Google Ads &amp; Paid Search</h4>
+                <p class="muted">Learn campaign structure, keyword match types, ad copy, and simulated budget optimization.</p>
+              </div>
+              <button class="btn btn-accent" onclick="openTopicModal('m06')">Start Module</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Digital Marketing Skill Scores</h3>
+            </div>
+            <div class="skills-list" id="dashboard-skills"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-head"><h3>Recent Activity</h3></div>
+            <ul class="activity-list">
+              <li><span class="dot dot-green"></span> Completed <strong>Module 05: Social Media Marketing</strong> (+250 XP)</li>
+              <li><span class="dot dot-blue"></span> Passed <strong>SEO Detective Simulation</strong> with 92%</li>
+              <li><span class="dot dot-gold"></span> Unlocked badge <strong>Keyword Hunter</strong></li>
+              <li><span class="dot dot-purple"></span> Submitted practical assignment: <strong>30-Day Content Plan</strong></li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Agency Leaderboard</h3></div>
+            <ol class="leaderboard">
+              <li><span>1. Kavya R.</span><span class="text-gold">2,120 XP</span></li>
+              <li><span>2. Arjun M.</span><span class="text-blue">1,890 XP</span></li>
+              <li class="me"><span>3. You</span><span class="text-teal">1,450 XP</span></li>
+              <li><span>4. Priya S.</span><span>1,310 XP</span></li>
+              <li><span>5. Karthik V.</span><span>1,190 XP</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: COURSE WORLD MAP -->
+      <section class="view" id="view-worldmap">
+        <div class="card map-intro">
+          <div>
+            <h3>4-Phase Gamified Learning Journey (18 Modules)</h3>
+            <p class="muted">Complete each module &amp; boss challenge to unlock the next node. Node progression is controlled by backend rules in production.</p>
+          </div>
+          <div class="legend">
+            <span><i class="leg leg-done"></i> Completed</span>
+            <span><i class="leg leg-current"></i> Current</span>
+            <span><i class="leg leg-locked"></i> Locked</span>
+            <span><i class="leg leg-boss"></i> Boss</span>
+          </div>
+        </div>
+        <div id="worldmap-container"></div>
+      </section>
+
+      <!-- VIEW: SIMULATION LAB -->
+      <section class="view" id="view-simulations">
+        <div class="sim-banner">
+          <span class="badge badge-gold">SIMULATED EDUCATIONAL DATA</span>
+          <p class="muted">Practice real agency workflows safely. All metrics below are educational simulation data — never live Google/Meta/GA4 accounts.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>SEO Detective Challenge</h3>
+            <span class="badge badge-teal">Interactive Preview</span>
+          </div>
+          <p class="muted">Audit the sample landing page below and select all real SEO issues:</p>
+          <div class="audit-sample">
+            <div><code>&lt;title&gt;Home&lt;/title&gt;</code></div>
+            <div><code>&lt;meta name="description" content=""&gt;</code></div>
+            <div><code>&lt;h1&gt;Welcome&lt;/h1&gt;</code></div>
+            <div><code>&lt;h1&gt;Our Services&lt;/h1&gt;</code></div>
+            <div><code>&lt;img src="hero.png"&gt;</code></div>
+          </div>
+          <div class="check-group" id="seo-checks">
+            <label><input type="checkbox" value="title" /> Weak/generic &lt;title&gt; tag missing target keywords</label>
+            <label><input type="checkbox" value="meta" /> Empty meta description</label>
+            <label><input type="checkbox" value="h1" /> Multiple &lt;h1&gt; tags on the same page</label>
+            <label><input type="checkbox" value="alt" /> Missing alt attribute on hero image</label>
+          </div>
+          <button class="btn btn-primary" onclick="evaluateSeoSim()">Evaluate Audit</button>
+          <div id="seo-result" class="sim-result"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: AI WORKFLOW BUILDER -->
+      <section class="view" id="view-workflow">
+        <div class="sim-banner">
+          <span class="badge badge-purple">SANDBOXED SIMULATOR</span>
+          <p class="muted">Design AI-powered marketing automation workflows visually. Simulated runs do not call external APIs.</p>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Lead Management AI Agent Flow</h3>
+            <button class="btn btn-accent btn-sm" onclick="runWorkflowSim()">Run Simulation</button>
+          </div>
+          <div class="workflow-chain" id="workflow-chain">
+            <div class="wf-node wf-trigger"><span>TRIGGER</span>Lead Form Submission</div>
+            <div class="wf-arrow">&darr;</div>
+            <div class="wf-node wf-input"><span>INPUT</span>Lead Data Collection</div>
+            <div class="wf-arrow">&darr;</div>
+            <div class="wf-node wf-ai"><span>AI PROCESS</span>AI Lead Classification &amp; Scoring</div>
+            <div class="wf-arrow">&darr;</div>
+            <div class="wf-node wf-action"><span>ACTION</span>CRM Record Creation</div>
+            <div class="wf-arrow">&darr;</div>
+            <div class="wf-node wf-approval"><span>APPROVAL</span>Human Staff Review</div>
+            <div class="wf-arrow">&darr;</div>
+            <div class="wf-node wf-output"><span>OUTPUT</span>Follow-up Email Draft</div>
+          </div>
+          <div id="wf-log" class="wf-log"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: PROFILE -->
+      <section class="view" id="view-profile">
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="profile-head">
+              <div class="avatar avatar-lg">A</div>
+              <div>
+                <h3>Agency Student Profile</h3>
+                <p class="muted">Track: Digital Marketing with AI Agents</p>
+                <span class="badge badge-teal">Level 5 &bull; Strategist</span>
+              </div>
+            </div>
+            <div class="badge-grid">
+              <div class="mini-badge">&#127942; Fundamentals Pro</div>
+              <div class="mini-badge">&#128269; SEO Scout</div>
+              <div class="mini-badge">&#9997; Content Creator</div>
+              <div class="mini-badge">&#128226; Social Planner</div>
+              <div class="mini-badge">&#128293; 7-Day Streak</div>
+              <div class="mini-badge">&#9889; Fast Learner</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Skill Mastery Overview</h3></div>
+            <div class="skills-list" id="profile-skills"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: STAFF / MENTOR DASHBOARD -->
+      <section class="view" id="view-staff">
+        <div class="sim-banner">
+          <span class="badge badge-teal">STAFF / MENTOR VIEW</span>
+          <p class="muted">Monitor assigned students and evaluate practical marketing assignments.</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="card kpi">
+            <div class="kpi-label">Assigned Students</div>
+            <div class="kpi-value text-blue">24</div>
+            <div class="kpi-foot">20 active this week</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Pending Reviews</div>
+            <div class="kpi-value text-gold" id="staff-pending-count">3</div>
+            <div class="kpi-foot">Awaiting mentor feedback</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Avg. Module Progress</div>
+            <div class="kpi-value text-teal">42%</div>
+            <div class="kpi-foot">Across Phase 1–2</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Inactive Alerts</div>
+            <div class="kpi-value">4</div>
+            <div class="kpi-foot">No login in 5+ days</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Assignment Review Queue</h3></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Student</th><th>Module / Assignment</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="review-queue-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ADMIN CONSOLE -->
+      <section class="view" id="view-admin">
+        <div class="sim-banner">
+          <span class="badge badge-purple">ADMIN CONSOLE</span>
+          <p class="muted">Manage users, roles, 18-module course structure, XP rules, and certificates.</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="card kpi">
+            <div class="kpi-label">Total Users</div>
+            <div class="kpi-value text-blue">156</div>
+            <div class="kpi-foot">142 Students &bull; 12 Staff &bull; 2 Admin</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Active Courses</div>
+            <div class="kpi-value text-teal">1</div>
+            <div class="kpi-foot">4 Phases &bull; 18 Modules</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Certificates Issued</div>
+            <div class="kpi-value text-gold">18</div>
+            <div class="kpi-foot">Verified unique IDs</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Passing Threshold</div>
+            <div class="kpi-value">70%</div>
+            <div class="kpi-foot">Configured globally</div>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-head"><h3>Recent User Accounts</h3></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Name</th><th>Role</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>Kavya R.</td><td><span class="badge badge-teal">STUDENT</span></td><td>Active</td></tr>
+                  <tr><td>Arjun M.</td><td><span class="badge badge-teal">STUDENT</span></td><td>Active</td></tr>
+                  <tr><td>Meera K.</td><td><span class="badge badge-purple">STAFF</span></td><td>Active</td></tr>
+                  <tr><td>Admin Root</td><td><span class="badge badge-gold">ADMIN</span></td><td>Active</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Gamification &amp; Progression Rules</h3></div>
+            <ul class="activity-list">
+              <li><span class="dot dot-green"></span> Base Lesson Completion: <strong>+50 XP</strong></li>
+              <li><span class="dot dot-blue"></span> Simulation Pass (&ge;70%): <strong>+100 XP</strong></li>
+              <li><span class="dot dot-gold"></span> Module Boss Challenge: <strong>+300–500 XP</strong></li>
+              <li><span class="dot dot-purple"></span> Final Capstone Approval: <strong>+1,000 XP + Certificate</strong></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Topic Details Modal -->
+  <div class="modal-backdrop" id="topic-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-purple" id="modal-phase">PHASE 1</span>
+          <h3 id="modal-title">Module Title</h3>
+        </div>
+        <button class="modal-close" onclick="closeTopicModal()">&times;</button>
+      </div>
+      <p class="muted" id="modal-desc"></p>
+      <div class="modal-meta">
+        <span>&#9201; <strong id="modal-duration"></strong></span>
+        <span>&#9889; <strong id="modal-xp"></strong></span>
+        <span>Status: <strong id="modal-status"></strong></span>
+      </div>
+      <div class="steps-strip">
+        <span class="step-pill active">1. Learn</span>
+        <span class="step-pill">2. Watch</span>
+        <span class="step-pill">3. Explore</span>
+        <span class="step-pill">4. Practice</span>
+        <span class="step-pill">5. Challenge</span>
+        <span class="step-pill">6. Results</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="closeTopicModal()">Close</button>
+        <button class="btn btn-accent" onclick="alert('Phase 4 will connect this button to the full 6-step Topic Player with backend persistence.')">Start Learning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth / Role Switcher Modal -->
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-teal">DEMO AUTH</span>
+          <h3>Switch Role – LASAK EDU</h3>
+        </div>
+        <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+      </div>
+      <p class="muted" style="margin-bottom:14px;">Select a role to preview RBAC-protected dashboards. Backend session auth will replace demo switching in Phase 3.</p>
+      <div class="role-grid">
+        <button class="btn btn-primary" onclick="setRole('student')">Student Portal</button>
+        <button class="btn btn-accent" onclick="setRole('staff')">Staff / Mentor</button>
+        <button class="btn btn-primary" style="background:var(--teal);" onclick="setRole('admin')">Admin Console</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+// LASAK EDU – Digital Marketing with AI Agents
+// Phase 3: Relational Database Schema (PostgreSQL + Prisma)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleType {
+  STUDENT
+  STAFF
+  ADMIN
+}
+
+enum ProgressStatus {
+  LOCKED
+  UNLOCKED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SubmissionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  UNDER_REVIEW
+  REVISION_REQUIRED
+  APPROVED
+  REJECTED
+}
+
+enum SkillCategory {
+  SEO
+  CONTENT
+  SOCIAL
+  GOOGLE_ADS
+  META_ADS
+  ANALYTICS
+  AI_AGENTS
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles          UserRole[]
+  studentProfile StudentProfile?
+  staffProfile   StaffProfile?
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+}
+
+model Role {
+  id    String     @id @default(cuid())
+  name  RoleType   @unique
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model StudentProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  totalXp        Int      @default(0)
+  currentLevel   Int      @default(1)
+  streakDays     Int      @default(0)
+  lastActiveAt   DateTime?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  staffAssignments StaffAssignment[]
+  progress         LearningProgress[]
+  attempts         Attempt[]
+  submissions      Submission[]
+  xpTransactions   XpTransaction[]
+  badges           StudentBadge[]
+  aiConversations  AiConversation[]
+  workflows        AgentWorkflow[]
+  capstone         CapstoneProject?
+  certificates     Certificate[]
+}
+
+model StaffProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  department  String?
+  bio         String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  assignments StaffAssignment[]
+  reviews     Review[]
+}
+
+model StaffAssignment {
+  id         String         @id @default(cuid())
+  staffId    String
+  studentId  String
+  assignedAt DateTime       @default(now())
+  staff      StaffProfile   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, studentId])
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  phases      Phase[]
+}
+
+model Phase {
+  id       String   @id @default(cuid())
+  courseId String
+  order    Int
+  title    String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  modules  Module[]
+}
+
+model Module {
+  id             String        @id @default(cuid())
+  phaseId        String
+  number         Int
+  title          String
+  description    String
+  skillCategory  SkillCategory
+  isBossModule   Boolean       @default(false)
+  xpReward       Int           @default(200)
+  durationMins   Int           @default(120)
+  passingMarks   Int           @default(70)
+  phase          Phase         @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  topics         Topic[]
+  assignments    Assignment[]
+}
+
+model Topic {
+  id        String   @id @default(cuid())
+  moduleId  String
+  order     Int
+  title     String
+  summary   String
+  xpReward  Int      @default(50)
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  quizzes   Quiz[]
+  progress  LearningProgress[]
+}
+
+model Lesson {
+  id          String  @id @default(cuid())
+  topicId     String
+  stepType    String  // LEARN, WATCH, EXPLORE, PRACTICE, CHALLENGE
+  contentJson String
+  videoUrl    String?
+  topic       Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+model Quiz {
+  id           String    @id @default(cuid())
+  topicId      String
+  title        String
+  passingScore Int       @default(70)
+  maxAttempts  Int       @default(3)
+  topic        Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions    Question[]
+  attempts     Attempt[]
+}
+
+model Question {
+  id          String @id @default(cuid())
+  quizId      String
+  prompt      String
+  optionsJson String
+  correctKey  String
+  explanation String
+  quiz        Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model LearningProgress {
+  id          String         @id @default(cuid())
+  studentId   String
+  topicId     String
+  status      ProgressStatus @default(LOCKED)
+  bestScore   Int            @default(0)
+  completedAt DateTime?
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  topic       Topic          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, topicId])
+}
+
+model Attempt {
+  id          String         @id @default(cuid())
+  studentId   String
+  quizId      String
+  score       Int
+  passed      Boolean
+  answersJson String
+  createdAt   DateTime       @default(now())
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  quiz        Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model Assignment {
+  id                String       @id @default(cuid())
+  moduleId          String
+  title             String
+  instructions      String
+  requiresApproval  Boolean      @default(true)
+  dueDate           DateTime?
+  module            Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  submissions       Submission[]
+}
+
+model Submission {
+  id           String           @id @default(cuid())
+  assignmentId String
+  studentId    String
+  status       SubmissionStatus @default(SUBMITTED)
+  contentUrl   String?
+  writtenText  String?
+  submittedAt  DateTime         @default(now())
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reviews      Review[]
+}
+
+model Review {
+  id         String           @id @default(cuid())
+  submissionId String
+  staffId    String
+  decision   SubmissionStatus
+  marks      Int?
+  feedback   String
+  reviewedAt DateTime         @default(now())
+  submission Submission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  staff      StaffProfile     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+}
+
+model XpTransaction {
+  id          String         @id @default(cuid())
+  studentId   String
+  eventType   String         // TOPIC_COMPLETE, QUIZ_PASS, BOSS_PASS, ASSIGNMENT_APPROVED
+  referenceId String
+  amount      Int
+  createdAt   DateTime       @default(now())
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, eventType, referenceId])
+}
+
+model Badge {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  description String
+  icon        String?
+  students    StudentBadge[]
+}
+
+model StudentBadge {
+  studentId String
+  badgeId   String
+  earnedAt  DateTime       @default(now())
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  badge     Badge          @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, badgeId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AiConversation {
+  id           String         @id @default(cuid())
+  studentId    String
+  moduleNumber Int?
+  language     String         @default("en") // en | ta
+  messagesJson String
+  createdAt    DateTime       @default(now())
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model AgentWorkflow {
+  id          String              @id @default(cuid())
+  studentId   String
+  name        String
+  graphJson   String
+  isValid     Boolean             @default(false)
+  updatedAt   DateTime            @updatedAt
+  student     StudentProfile      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  executions  WorkflowExecution[]
+}
+
+model WorkflowExecution {
+  id          String        @id @default(cuid())
+  workflowId  String
+  mode        String        @default("SIMULATED")
+  logJson     String
+  status      String
+  createdAt   DateTime      @default(now())
+  workflow    AgentWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model CapstoneProject {
+  id              String           @id @default(cuid())
+  studentId       String           @unique
+  deliverablesJson String
+  status          SubmissionStatus @default(IN_PROGRESS)
+  updatedAt       DateTime         @updatedAt
+  student         StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id              String         @id @default(cuid())
+  studentId       String
+  certificateCode String         @unique
+  issuedAt        DateTime       @default(now())
+  student         StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  metaJson   String?
+  createdAt  DateTime @default(now())
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}
