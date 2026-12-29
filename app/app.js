@@ -60,36 +60,252 @@ function renderWorldMap() {
   `).join("");
 }
 
+let cachedModules = [];
+
 function openTopicModal(modId) {
-  let found = null, phaseName = "";
-  for (const p of PHASES) {
-    const m = p.modules.find(x => x.id === modId);
-    if (m) { found = m; phaseName = p.name; break; }
-  }
-  if (!found) return;
-  document.getElementById("modal-phase").textContent = phaseName;
-  document.getElementById("modal-title").textContent = `Module ${found.num}: ${found.title}`;
-  document.getElementById("modal-desc").textContent = found.desc;
-  document.getElementById("modal-duration").textContent = found.duration;
-  document.getElementById("modal-xp").textContent = `+${found.xp} XP`;
-  document.getElementById("modal-status").textContent = found.status.toUpperCase();
+  const m = cachedModules.find(x => x.id === modId);
+  if (!m) return;
+  document.getElementById("modal-phase").textContent = m.phaseTitle || `PHASE ${m.phase}`;
+  document.getElementById("modal-title").textContent = `Module ${String(m.number).padStart(2, "0")}: ${m.title}`;
+  document.getElementById("modal-duration").textContent = `${Math.round((m.durationMins || 120) / 60 * 10) / 10}h`;
+  document.getElementById("modal-xp").textContent = `+${m.xp} XP`;
+  document.getElementById("modal-status").textContent = `${m.status} (${m.completionPercent || 0}%)`;
+
+  const topicsHtml = (m.topics || []).map((t, idx) => {
+    const done = (m.completedTopics || []).includes(idx);
+    const disabled = m.status === "LOCKED" ? "disabled" : "";
+    return `
+      <label style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.03); font-size:12px;">
+        <input type="checkbox" ${done ? "checked" : ""} ${disabled} onchange="completeTopic('${m.id}', ${idx})" />
+        <span>${t}</span>
+      </label>
+    `;
+  }).join("");
+
+  const taskHtml = m.studentTask
+    ? `<div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); font-size:12px;">
+         <strong>Student Task:</strong> ${m.studentTask.title}<br>
+         <span class="muted">Deliverable: ${m.studentTask.deliverable}</span>
+       </div>`
+    : "";
+
+  document.getElementById("modal-desc").innerHTML = `
+    <p style="margin-bottom:8px;">${m.goal || m.desc || ""}</p>
+    <div style="font-size:12px; color:var(--teal); margin-bottom:10px;"><strong>AI Agent Connection:</strong> ${m.aiAgentConnection || ""}</div>
+    <div style="max-height:190px; overflow-y:auto; display:grid; gap:6px; margin-bottom:6px;">${topicsHtml}</div>
+    ${taskHtml}
+  `;
   document.getElementById("topic-modal").classList.add("open");
+}
+
+async function completeTopic(modId, topicIdx) {
+  try {
+    const res = await fetch(`/api/modules/${modId}/topics/${topicIdx}/complete`, { method: "POST" });
+    if (res.ok) {
+      await loadCurriculumModules();
+      await loadDashboard();
+      openTopicModal(modId);
+    }
+  } catch (err) {
+    console.error("Failed to save topic progress:", err);
+  }
+}
+
+async function loadCurriculumModules() {
+  const res = await fetch("/api/modules");
+  if (!res.ok) return;
+  const data = await res.json();
+  cachedModules = data.modules || [];
+  const container = document.getElementById("worldmap-container");
+  if (!container) return;
+  const groups = {};
+  for (const m of cachedModules) {
+    if (!groups[m.phaseTitle]) groups[m.phaseTitle] = [];
+    groups[m.phaseTitle].push(m);
+  }
+  container.innerHTML = Object.entries(groups).map(([phaseName, mods]) => `
+    <div class="phase-block">
+      <div class="phase-title">${phaseName}</div>
+      <div class="nodes-grid">
+        ${mods.map(m => {
+          const cls = m.status === "COMPLETED" ? "done" : m.status === "AVAILABLE" || m.status === "IN_PROGRESS" ? "current" : m.isBoss ? "boss" : "locked";
+          return `
+            <div class="map-node ${cls}" onclick="openTopicModal('${m.id}')">
+              <div class="node-top">
+                <span>MODULE ${String(m.number).padStart(2, "0")}</span>
+                <span>${m.completionPercent || 0}% &bull; ${m.status}</span>
+              </div>
+              <div class="node-title">${m.title}</div>
+              <div class="node-xp">&#9889; +${m.xp} XP &bull; ${(m.topics || []).length} topics</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
 }
 
 function closeTopicModal() {
   document.getElementById("topic-modal").classList.remove("open");
 }
 
-function evaluateSeoSim() {
-  const checked = [...document.querySelectorAll("#seo-checks input:checked")].map(i => i.value);
+async function evaluateSeoSim() {
+  const inputs = [...document.querySelectorAll("#seo-checks input")];
+  const selected = inputs.filter(i => i.checked).map(i => i.value);
   const result = document.getElementById("seo-result");
-  if (checked.length === 4) {
-    result.style.color = "#22c55e";
-    result.textContent = "Perfect! 4/4 SEO issues identified (+50 simulated XP).";
-  } else {
+  const evalBtn = document.getElementById("seo-eval-btn");
+  const retryBtn = document.getElementById("seo-retry-btn");
+
+  if (selected.length === 0) {
     result.style.color = "#f59e0b";
-    result.textContent = `You found ${checked.length}/4 issues. Inspect title, meta description, duplicate H1, and image alt text.`;
+    result.textContent = "Please select at least one SEO issue before evaluating.";
+    return;
   }
+
+  evalBtn.disabled = true;
+  inputs.forEach(i => (i.disabled = true));
+  result.style.color = "var(--muted)";
+  result.textContent = "Evaluating audit on server...";
+
+  try {
+    const res = await fetch("/api/simulations/seo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selected })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      result.style.color = "#f87171";
+      result.textContent = data.error || "Sign in first to evaluate and earn XP.";
+      evalBtn.disabled = false;
+      inputs.forEach(i => (i.disabled = false));
+      return;
+    }
+
+    const perfect = data.categoriesCorrect === 4;
+    result.style.color = perfect ? "#22c55e" : "#f59e0b";
+    result.innerHTML = `
+      <div><strong>Score: ${data.categoriesCorrect}/4 categories (${data.score}%)</strong> ${data.xpAwarded > 0 ? `&bull; <span style="color:var(--gold)">+${data.xpAwarded} XP awarded!</span>` : `&bull; No new XP (already earned or incomplete)`}</div>
+      <div class="muted" style="margin-top:6px;">${data.explanation}</div>
+    `;
+    retryBtn.style.display = "inline-block";
+    if (typeof loadDashboard === "function") loadDashboard();
+  } catch {
+    result.style.color = "#f87171";
+    result.textContent = "Server error while evaluating audit.";
+    evalBtn.disabled = false;
+    inputs.forEach(i => (i.disabled = false));
+  }
+}
+
+let simCatalog = [];
+
+async function loadSimCatalog() {
+  try {
+    const res = await fetch("/api/simulations");
+    if (!res.ok) return;
+    const data = await res.json();
+    simCatalog = data.simulations || [];
+    const cnt = document.getElementById("sim-catalog-count");
+    if (cnt) cnt.textContent = `${data.completedCount || 0}/${data.totalCount || 18} Completed`;
+    renderSimCatalog();
+  } catch (err) {
+    console.error("Failed to load simulations:", err);
+  }
+}
+
+function renderSimCatalog() {
+  const grid = document.getElementById("sim-catalog-grid");
+  if (!grid) return;
+  const q = (document.getElementById("sim-search")?.value || "").toLowerCase();
+  const phase = document.getElementById("sim-phase-filter")?.value || "all";
+  const filtered = simCatalog.filter(s => {
+    const matchQ = !q || s.title.toLowerCase().includes(q) || s.scenario.toLowerCase().includes(q);
+    const matchP = phase === "all" || String(s.phase) === phase;
+    return matchQ && matchP;
+  });
+  grid.innerHTML = filtered.length
+    ? filtered.map(s => `
+        <div class="map-node ${s.completed ? 'done' : 'current'}" onclick="openSimRunner('${s.id}')">
+          <div class="node-top">
+            <span>M${String(s.moduleNumber).padStart(2, "0")} &bull; ${s.difficulty}</span>
+            <span>${s.completed ? "DONE" : "TRY"}</span>
+          </div>
+          <div class="node-title">${s.title}</div>
+          <div class="node-xp">&#9889; +${s.xp} XP</div>
+        </div>
+      `).join("")
+    : `<p class="muted">No simulations match your filter.</p>`;
+}
+
+function openSimRunner(simId) {
+  const s = simCatalog.find(x => x.id === simId);
+  const runner = document.getElementById("sim-active-runner");
+  if (!s || !runner) return;
+  const datasetHtml = s.dataset ? `
+    <div class="table-wrap" style="margin:10px 0;">
+      <table class="data-table">
+        <thead><tr>${s.dataset.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>${s.dataset.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table>
+    </div>` : "";
+  runner.style.display = "block";
+  runner.innerHTML = `
+    <div style="padding:18px; border-radius:12px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong>${s.title} (${s.difficulty}) &bull; <span style="color:var(--gold)">+${s.xp} XP</span></strong>
+        <button class="modal-close" onclick="document.getElementById('sim-active-runner').style.display='none'">&times;</button>
+      </div>
+      <div style="font-size:12px; color:var(--teal); margin-bottom:6px;"><strong>Learning Objective:</strong> ${s.learningObjective || ""}</div>
+      <div class="muted" style="font-size:12px; margin-bottom:8px;"><strong>Concept Brief:</strong> ${s.conceptBrief || ""}</div>
+      <p style="font-size:13px; margin-bottom:8px;"><strong>Agency Scenario:</strong> ${s.scenario}</p>
+      ${datasetHtml}
+      <div class="check-group" id="runner-opts">
+        ${s.options.map((opt, i) => `<label><input type="radio" name="sim_opt" value="${i}" /> ${opt}</label>`).join("")}
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-primary btn-sm" onclick="submitCatalogSim('${s.id}')">Submit Decision</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.08);" onclick="document.getElementById('runner-hint').style.display='block'">Show Hint</button>
+      </div>
+      <div id="runner-hint" class="muted" style="display:none; margin-top:8px; font-size:12px;"><strong>Hint:</strong> ${s.hint || ""}</div>
+      <div id="runner-result" class="sim-result"></div>
+    </div>
+  `;
+}
+
+async function submitCatalogSim(simId) {
+  const chosen = document.querySelector('#runner-opts input[name="sim_opt"]:checked');
+  const out = document.getElementById("runner-result");
+  if (!chosen) {
+    out.style.color = "#f59e0b";
+    out.textContent = "Please choose an option first.";
+    return;
+  }
+  const res = await fetch(`/api/simulations/${simId}/submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ selectedIndex: Number(chosen.value) })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    out.style.color = "#f87171";
+    out.textContent = data.error || "Submission failed.";
+    return;
+  }
+  out.style.color = data.passed ? "#22c55e" : "#f59e0b";
+  out.innerHTML = `${data.passed ? `Correct! +${data.xpAwarded} XP awarded` : "Not quite — review explanation below"}<br><span class="muted">${data.explanation}</span>`;
+  await loadSimCatalog();
+  if (typeof loadDashboard === "function") loadDashboard();
+}
+
+function retrySeoSim() {
+  document.querySelectorAll("#seo-checks input").forEach(i => {
+    i.checked = false;
+    i.disabled = false;
+  });
+  document.getElementById("seo-eval-btn").disabled = false;
+  document.getElementById("seo-retry-btn").style.display = "none";
+  document.getElementById("seo-result").innerHTML = "";
 }
 
 function runWorkflowSim() {
@@ -220,6 +436,8 @@ function applyAuthenticatedUser(user) {
   if (staffBtn) staffBtn.style.display = (role === "staff" || role === "admin") ? "flex" : "none";
   if (adminBtn) adminBtn.style.display = (role === "admin") ? "flex" : "none";
   loadDashboard();
+  loadCurriculumModules();
+  loadSimCatalog();
   if (role === "staff") switchView("staff");
   else if (role === "admin") switchView("admin");
   else switchView("dashboard");

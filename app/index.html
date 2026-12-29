@@ -177,13 +177,38 @@
             <div><code>&lt;img src="hero.png"&gt;</code></div>
           </div>
           <div class="check-group" id="seo-checks">
-            <label><input type="checkbox" value="title" /> Weak/generic &lt;title&gt; tag missing target keywords</label>
+            <label><input type="checkbox" value="title" /> Weak/generic title tag</label>
+            <label><input type="checkbox" value="keywords" /> Missing target keywords</label>
             <label><input type="checkbox" value="meta" /> Empty meta description</label>
-            <label><input type="checkbox" value="h1" /> Multiple &lt;h1&gt; tags on the same page</label>
+            <label><input type="checkbox" value="h1" /> Multiple H1 tags</label>
             <label><input type="checkbox" value="alt" /> Missing alt attribute on hero image</label>
           </div>
-          <button class="btn btn-primary" onclick="evaluateSeoSim()">Evaluate Audit</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="seo-eval-btn" onclick="evaluateSeoSim()">Evaluate Audit</button>
+            <button class="btn btn-accent" id="seo-retry-btn" style="display:none;" onclick="retrySeoSim()">Retry Challenge</button>
+          </div>
           <div id="seo-result" class="sim-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>18-Module Agency Simulation Catalog</h3>
+            <span class="badge badge-purple" id="sim-catalog-count">18 Simulations</span>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <input id="sim-search" type="text" placeholder="Search simulations..." oninput="renderSimCatalog()"
+              style="flex:1; min-width:180px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:#060911; color:var(--text);" />
+            <select id="sim-phase-filter" onchange="renderSimCatalog()"
+              style="padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:#060911; color:var(--text);">
+              <option value="all">All Phases</option>
+              <option value="1">Phase 1 (M01–M09)</option>
+              <option value="2">Phase 2 (M10–M11)</option>
+              <option value="3">Phase 3 (M12–M17)</option>
+              <option value="4">Phase 4 (M18)</option>
+            </select>
+          </div>
+          <div id="sim-active-runner" style="display:none; margin-bottom:16px;"></div>
+          <div id="sim-catalog-grid" class="nodes-grid"></div>
         </div>
       </section>
 

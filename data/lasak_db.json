@@ -9,29 +9,29 @@
     {
       "id": "u_admin",
       "email": "admin@lasakedu.in",
-      "passwordHash": "7a7a01687079c5cf61c0f9886686ec94:89b009682a6f05a1637a7c8019f4f519f9b61f64288cbc75e0c052a70f2be941301dcce45274ef62f5520a1c00e9b22963f1cb8eb14d3a5b61caef0073fb75ff",
+      "passwordHash": "898ebd474ea83627ac4ea722f80fdc79:ee62b7841f047d07e5b7c01644849e049722f560b5f12126e6011e6ff5e90eeda04c201632f9c5aa625747ecede69551c57437a36a048e715453d038180263a7",
       "fullName": "LASAK Admin",
       "role": "ADMIN",
       "isActive": true,
-      "createdAt": "2026-12-29T10:44:28.766Z"
+      "createdAt": "2026-12-29T11:43:44.292Z"
     },
     {
       "id": "u_staff",
       "email": "mentor@lasakedu.in",
-      "passwordHash": "0de29665c319c795746fb61765209bf3:499ac83473cb74b810223164c0c8a1c495005818b79504480c9d2ec6c2e5aca33732bef37ecc7a53ceb8bd20ed73174d6ec2a4fa79efe8bc0bf5d3b5a59a2e92",
+      "passwordHash": "ed74a4e7026758c8d6c8c8dda7a45563:c615e717253d3c368b24e636c5068623d4363d6a67e1ed5e12571efd9bdec4df1958c8be52d7dec0395ebb3994959f2f2b3e358e83d41f91cbd386ad66f13e5c",
       "fullName": "Meera K. (Mentor)",
       "role": "STAFF",
       "isActive": true,
-      "createdAt": "2026-12-29T10:44:28.812Z"
+      "createdAt": "2026-12-29T11:43:44.335Z"
     },
     {
       "id": "u_student",
       "email": "student@lasakedu.in",
-      "passwordHash": "7e8975cfae300e6f32e4a3b39045b9c3:2c2743394f56b6e6dbf97fbe992605f58b35d258d562456c1a86c3beeca84d2447ae31ca772b7f4fb0f15c051ad517dae42a4e84ba681aa7467e13597ea5ec83",
+      "passwordHash": "d9cd0af5c818e1d69a0bc96984d778c9:65e7a9226cad788d7d4da521487dd505e5fe6b97a18ee67e84259f9ce6ce8d3db57b898ce5662ccf367b38d8cf840bdfdc2432157a3a5819a3652d1b71145038",
       "fullName": "Agency Student",
       "role": "STUDENT",
       "isActive": true,
-      "createdAt": "2026-12-29T10:44:28.864Z"
+      "createdAt": "2026-12-29T11:43:44.378Z"
     }
   ],
   "staffAssignments": [
@@ -264,11 +264,28 @@
         "status": "AVAILABLE",
         "stepCompleted": 0,
         "bestScore": 0,
-        "updatedAt": "2026-12-29T10:44:28.864Z"
+        "updatedAt": "2026-12-29T11:43:44.378Z"
       }
     }
   },
-  "xpTransactions": [],
+  "xpTransactions": [
+    {
+      "id": "xp_42aacb1c5f4d",
+      "studentId": "u_student",
+      "eventType": "CATALOG_SIM_PASS",
+      "referenceId": "sim_m01",
+      "amount": 50,
+      "createdAt": "2026-12-29T11:44:02.168Z"
+    },
+    {
+      "id": "xp_31fbc6c29433",
+      "studentId": "u_student",
+      "eventType": "CATALOG_SIM_PASS",
+      "referenceId": "sim_m02",
+      "amount": 50,
+      "createdAt": "2026-12-29T11:47:21.234Z"
+    }
+  ],
   "submissions": [
     {
       "id": "sub_1",
@@ -280,7 +297,7 @@
       "status": "SUBMITTED",
       "marks": null,
       "feedback": "",
-      "submittedAt": "2026-12-29T10:44:28.864Z"
+      "submittedAt": "2026-12-29T11:43:44.378Z"
     }
   ],
   "workflows": [
@@ -311,7 +328,7 @@
         }
       ],
       "executions": [],
-      "updatedAt": "2026-12-29T10:44:28.864Z"
+      "updatedAt": "2026-12-29T11:43:44.378Z"
     }
   ],
   "notifications": [
@@ -321,9 +338,43 @@
       "title": "Welcome to LASAK EDU",
       "message": "Start Module 01: Digital Marketing Fundamentals to earn your first XP.",
       "isRead": false,
-      "createdAt": "2026-12-29T10:44:28.864Z"
+      "createdAt": "2026-12-29T11:43:44.378Z"
     }
   ],
-  "auditLogs": [],
-  "certificates": []
+  "auditLogs": [
+    {
+      "id": "log_79f4c7b1",
+      "actorId": "u_staff",
+      "action": "LOGIN",
+      "entityId": "u_staff",
+      "createdAt": "2026-12-29T11:46:59.984Z"
+    }
+  ],
+  "certificates": [],
+  "simulationAttempts": [
+    {
+      "id": "sa_0180e47f",
+      "studentId": "u_student",
+      "simId": "sim_m01",
+      "score": 0,
+      "passed": false,
+      "createdAt": "2026-12-29T11:43:58.896Z"
+    },
+    {
+      "id": "sa_5dc4c5c8",
+      "studentId": "u_student",
+      "simId": "sim_m01",
+      "score": 100,
+      "passed": true,
+      "createdAt": "2026-12-29T11:44:02.168Z"
+    },
+    {
+      "id": "sa_c1b02283",
+      "studentId": "u_student",
+      "simId": "sim_m02",
+      "score": 100,
+      "passed": true,
+      "createdAt": "2026-12-29T11:47:21.233Z"
+    }
+  ]
 }

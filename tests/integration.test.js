@@ -69,13 +69,20 @@ async function run() {
     const m02 = mods.json.modules.find(m => m.id === "m02");
     assert.strictEqual(m02.status, "AVAILABLE", "m02 must unlock after m01");
 
-    // 6. SEO simulation
+    // 6. SEO simulation (4 distinct categories; title + keywords = 1 category; 50 XP once)
     const seo = await req("/api/simulations/seo", {
-      method: "POST", body: { selected: ["title", "meta", "alt"] }, cookie: stuCookie
+      method: "POST", body: { selected: ["title", "keywords", "meta", "h1", "alt"] }, cookie: stuCookie
     });
     assert.strictEqual(seo.status, 200);
     assert.strictEqual(seo.json.dataSource, "SIMULATED EDUCATIONAL DATA");
+    assert.strictEqual(seo.json.categoriesCorrect, 4);
     assert.strictEqual(seo.json.passed, true);
+    assert.strictEqual(seo.json.xpAwarded, 50);
+
+    const seoDup = await req("/api/simulations/seo", {
+      method: "POST", body: { selected: ["title", "keywords", "meta", "h1", "alt"] }, cookie: stuCookie
+    });
+    assert.strictEqual(seoDup.json.xpAwarded, 0, "Repeated SEO completion must not double-award XP");
 
     // 7. Staff login & review
     const staffLogin = await req("/api/auth/login", {

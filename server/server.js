@@ -10,6 +10,10 @@ const { loadDb, saveDb, hashPassword, verifyPassword, getStudentXp, getStudentSt
 const { getSessionUser, setSessionCookie, clearSessionCookie } = require("./auth");
 const { calculateLevel } = require("./progressionEngine");
 const { validateWorkflow, simulateWorkflow } = require("./workflowSimulator");
+const { CURRICULUM } = require("./curriculum");
+const { generateQuizForModule, stripAnswers, evaluateQuizSubmission } = require("./quizEngine");
+const { computeEarnedBadges } = require("./badgeEngine");
+const { getPublicSimulations, evaluateSimulation } = require("./simulationCatalog");
 
 const APP_DIR = path.join(__dirname, "..", "app");
 const PORT = Number(process.env.PORT || 3000);
@@ -149,10 +153,70 @@ function createServer() {
           });
         }
 
-        // Modules list
+        // Modules list (enriched from server/curriculum.js as single source of truth)
         if (pathname === "/api/modules" && req.method === "GET") {
-          const modules = db.modules.map(m => ({ ...m, status: getModuleStatus(db, sessionUser.id, m) }));
+          const userProg = db.progress[sessionUser.id] || {};
+          const modules = db.modules.map(m => {
+            const c = CURRICULUM.find(x => x.id === m.id) || {};
+            const completedTopics = userProg[m.id]?.completedTopics || [];
+            const totalTopics = (c.topics || []).length;
+            const percent = totalTopics > 0 ? Math.round((completedTopics.length / totalTopics) * 100) : 0;
+            return {
+              ...m,
+              title: c.title || m.title,
+              phaseTitle: c.phaseTitle || m.phaseTitle,
+              goal: c.goal || m.desc,
+              topics: c.topics || [],
+              aiAgentConnection: c.aiAgentConnection || "",
+              keyTakeaways: c.keyTakeaways || [],
+              studentTask: c.studentTask || null,
+              completedTopics,
+              completionPercent: percent,
+              status: getModuleStatus(db, sessionUser.id, m)
+            };
+          });
           return sendJson(res, 200, { modules });
+        }
+
+        // Toggle / save individual topic completion (persisted in DB)
+        const topicMatch = pathname.match(/^\/api\/modules\/([^/]+)\/topics\/(\d+)\/complete$/);
+        if (topicMatch && req.method === "POST") {
+          const modId = topicMatch[1];
+          const topicIdx = Number(topicMatch[2]);
+          const mod = db.modules.find(m => m.id === modId);
+          const c = CURRICULUM.find(x => x.id === modId);
+          if (!mod || !c) return sendJson(res, 404, { error: "Module not found." });
+          if (getModuleStatus(db, sessionUser.id, mod) === "LOCKED") {
+            return sendJson(res, 403, { error: "Module is locked. Complete the previous module first." });
+          }
+          if (topicIdx < 0 || topicIdx >= c.topics.length) {
+            return sendJson(res, 400, { error: "Invalid topic index." });
+          }
+          if (!db.progress[sessionUser.id]) db.progress[sessionUser.id] = {};
+          const entry = db.progress[sessionUser.id][modId] || { status: "IN_PROGRESS", completedTopics: [], bestScore: 0 };
+          if (!Array.isArray(entry.completedTopics)) entry.completedTopics = [];
+          if (!entry.completedTopics.includes(topicIdx)) {
+            entry.completedTopics.push(topicIdx);
+            awardXp(db, sessionUser.id, "TOPIC_COMPLETE", `${modId}_t${topicIdx}`, db.settings.xpLesson);
+          }
+          const allDone = entry.completedTopics.length === c.topics.length;
+          entry.status = allDone ? "COMPLETED" : "IN_PROGRESS";
+          entry.updatedAt = new Date().toISOString();
+          db.progress[sessionUser.id][modId] = entry;
+          if (allDone) {
+            const nextMod = db.modules.find(m => m.number === mod.number + 1);
+            if (nextMod && !db.progress[sessionUser.id][nextMod.id]) {
+              db.progress[sessionUser.id][nextMod.id] = { status: "AVAILABLE", completedTopics: [], bestScore: 0, updatedAt: new Date().toISOString() };
+            }
+          }
+          saveDb(db);
+          return sendJson(res, 200, {
+            moduleId: modId,
+            completedTopics: entry.completedTopics,
+            completionPercent: Math.round((entry.completedTopics.length / c.topics.length) * 100),
+            status: entry.status,
+            totalXp: getStudentXp(db, sessionUser.id)
+          });
         }
 
         // Complete module step/challenge (backend-validated, idempotent XP)
@@ -204,25 +268,70 @@ function createServer() {
           });
         }
 
-        // SEO Detective Simulation (contextual evaluation — multiple H1s NOT blindly flagged)
+        // Simulation Lab Catalog (All 18 modules, answers stripped)
+        if (pathname === "/api/simulations" && req.method === "GET") {
+          const attempts = (db.simulationAttempts || []).filter(a => a.studentId === sessionUser.id);
+          const simulations = getPublicSimulations().map(s => {
+            const best = attempts.filter(a => a.simId === s.id).sort((a, b) => b.score - a.score)[0];
+            return { ...s, completed: Boolean(best?.passed), bestScore: best ? best.score : null };
+          });
+          return sendJson(res, 200, {
+            simulations,
+            completedCount: simulations.filter(s => s.completed).length,
+            totalCount: simulations.length
+          });
+        }
+
+        // Submit catalog simulation (server-side validation + idempotent XP)
+        const simSubMatch = pathname.match(/^\/api\/simulations\/(sim_m\d+)\/submit$/);
+        if (simSubMatch && req.method === "POST") {
+          const simId = simSubMatch[1];
+          const { selectedIndex } = await readBody(req);
+          const result = evaluateSimulation(simId, selectedIndex);
+          if (!result) return sendJson(res, 404, { error: "Simulation not found." });
+          if (!Array.isArray(db.simulationAttempts)) db.simulationAttempts = [];
+          db.simulationAttempts.push({
+            id: "sa_" + crypto.randomBytes(4).toString("hex"),
+            studentId: sessionUser.id,
+            simId,
+            score: result.score,
+            passed: result.passed,
+            createdAt: new Date().toISOString()
+          });
+          let xpAwarded = 0;
+          if (result.passed) {
+            const resXp = awardXp(db, sessionUser.id, "CATALOG_SIM_PASS", simId, result.xp);
+            if (resXp.awarded) xpAwarded = resXp.amount;
+          }
+          saveDb(db);
+          return sendJson(res, 200, { ...result, xpAwarded, totalXp: getStudentXp(db, sessionUser.id) });
+        }
+
+        // SEO Detective Simulation (4 distinct categories; title + keywords grouped as 1 category; 50 XP once)
         if (pathname === "/api/simulations/seo" && req.method === "POST") {
           const { selected = [] } = await readBody(req);
-          const validIssues = ["title", "meta", "alt"];
-          const found = validIssues.filter(id => selected.includes(id));
-          const score = Math.round((found.length / validIssues.length) * 100);
-          const passed = score >= 67;
+          const hasTitleCat = selected.includes("title") || selected.includes("keywords");
+          const hasMetaCat = selected.includes("meta");
+          const hasH1Cat = selected.includes("h1");
+          const hasAltCat = selected.includes("alt");
+          const categoriesCorrect = [hasTitleCat, hasMetaCat, hasH1Cat, hasAltCat].filter(Boolean).length;
+          const score = Math.round((categoriesCorrect / 4) * 100);
+          const passed = categoriesCorrect === 4;
           let xpAwarded = 0;
           if (passed) {
-            const resXp = awardXp(db, sessionUser.id, "SIMULATION_PASS", "seo_detective", db.settings.xpSimulation);
+            const resXp = awardXp(db, sessionUser.id, "SIMULATION_PASS", "seo_detective", 50);
             if (resXp.awarded) xpAwarded = resXp.amount;
-            saveDb(db);
           }
+          saveDb(db);
           return sendJson(res, 200, {
             dataSource: "SIMULATED EDUCATIONAL DATA",
+            categoriesCorrect,
+            totalCategories: 4,
             score,
             passed,
             xpAwarded,
-            explanation: "Missing <title> keywords, empty meta description, and missing image alt text are clear issues. Multiple <h1> elements are NOT automatically invalid SEO when used with clear section hierarchy."
+            totalXp: getStudentXp(db, sessionUser.id),
+            explanation: "The 4 distinct SEO issue categories are: (1) Title & target keywords (weak <title>Home</title>), (2) Empty meta description, (3) Multiple H1 headings, and (4) Missing image alt attribute."
           });
         }
 
@@ -326,6 +435,74 @@ function createServer() {
           });
           saveDb(db);
           return sendJson(res, 200, { submission: sub });
+        }
+
+        // Stage 3: Quiz Engine (answers strictly stripped before submission)
+        const quizGetMatch = pathname.match(/^\/api\/quizzes\/([^/]+)$/);
+        if (quizGetMatch && req.method === "GET") {
+          const difficulty = url.searchParams.get("difficulty") || "Beginner";
+          const quiz = generateQuizForModule(quizGetMatch[1], difficulty);
+          if (!quiz) return sendJson(res, 404, { error: "Quiz not found for module." });
+          return sendJson(res, 200, { quiz: stripAnswers(quiz) });
+        }
+
+        const quizSubMatch = pathname.match(/^\/api\/quizzes\/([^/]+)\/submit$/);
+        if (quizSubMatch && req.method === "POST") {
+          const modId = quizSubMatch[1];
+          const { answers = {}, difficulty = "Beginner" } = await readBody(req);
+          const quiz = generateQuizForModule(modId, difficulty);
+          if (!quiz) return sendJson(res, 404, { error: "Quiz not found for module." });
+          const result = evaluateQuizSubmission(quiz, answers, db.settings.passingMarks);
+          if (!Array.isArray(db.quizAttempts)) db.quizAttempts = [];
+          db.quizAttempts.push({
+            id: "qa_" + crypto.randomBytes(4).toString("hex"),
+            studentId: sessionUser.id,
+            moduleId: modId,
+            difficulty,
+            score: result.score,
+            passed: result.passed,
+            weakTopics: result.weakTopics,
+            createdAt: new Date().toISOString()
+          });
+          let xpAwarded = 0;
+          if (result.passed) {
+            const xpRes = awardXp(db, sessionUser.id, "QUIZ_PASS", modId, 100);
+            if (xpRes.awarded) xpAwarded = xpRes.amount;
+          }
+          saveDb(db);
+          return sendJson(res, 200, { ...result, xpAwarded, totalXp: getStudentXp(db, sessionUser.id) });
+        }
+
+        // Stage 3: Badges (computed from real DB records)
+        if (pathname === "/api/badges" && req.method === "GET") {
+          const userProg = db.progress[sessionUser.id] || {};
+          const completedTopicsCount = Object.values(userProg).reduce((sum, p) => sum + ((p.completedTopics || []).length), 0);
+          const completedModulesCount = Object.values(userProg).filter(p => p.status === "COMPLETED").length;
+          const quizAttempts = (db.quizAttempts || []).filter(a => a.studentId === sessionUser.id);
+          const approvedAssignments = db.submissions.filter(s => s.studentId === sessionUser.id && s.status === "APPROVED").length;
+          const streakDays = getStudentStreak(db, sessionUser.id);
+          const badges = computeEarnedBadges({ completedTopicsCount, quizAttempts, completedModulesCount, streakDays, approvedAssignments });
+          return sendJson(res, 200, { badges, earnedCount: badges.filter(b => b.unlocked).length });
+        }
+
+        // Stage 3: Privacy-conscious Leaderboard (weekly | monthly | overall)
+        if (pathname === "/api/leaderboard" && req.method === "GET") {
+          const period = url.searchParams.get("period") || "overall";
+          const now = Date.now();
+          const cutoff = period === "weekly" ? now - 7 * 86400000 : period === "monthly" ? now - 30 * 86400000 : 0;
+          const rows = db.users
+            .filter(u => u.role === "STUDENT")
+            .map(u => {
+              const xp = db.xpTransactions
+                .filter(t => t.studentId === u.id && (!cutoff || new Date(t.createdAt).getTime() >= cutoff))
+                .reduce((s, t) => s + t.amount, 0);
+              const parts = u.fullName.split(" ");
+              const displayName = parts.length > 1 ? `${parts[0]} ${parts[1][0]}.` : u.fullName;
+              return { displayName, xp, isMe: u.id === sessionUser.id };
+            })
+            .sort((a, b) => b.xp - a.xp)
+            .map((r, i) => ({ rank: i + 1, ...r }));
+          return sendJson(res, 200, { period, leaderboard: rows });
         }
 
         // Admin RBAC routes
