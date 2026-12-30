@@ -1,0 +1,84 @@
+# Local/staging stack: Postgres + Redis + backend (Increment 6).
+#
+#   docker compose up --build
+#   docker compose exec backend sh -c "cd /app/backend && alembic upgrade head"
+#
+# NOTE: no Dockerfile is committed yet; the backend service uses the
+# stock python image with the repo bind-mounted and installs deps on
+# start. That is fine for local/staging verification, NOT a
+# production image. Add a pinned Dockerfile before real deployment
+# (see docs/PRODUCTION_CHECKLIST.md).
+# Secrets below are local-dev placeholders only -- override via a
+# real .env / secret manager anywhere else. Ports bind to localhost.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-padimate}
+      POSTGRES_USER: ${POSTGRES_USER:-padimate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-padimate-local-dev-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-padimate} -d ${POSTGRES_DB:-padimate}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: python:3.12-slim
+    working_dir: /app/backend
+    volumes:
+      - .:/app
+      - backend-uploads:/app/backend/uploads
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-local-dev-secret-change-me}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-jwt-secret-change-me}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-padimate}:${POSTGRES_PASSWORD:-padimate-local-dev-only}@postgres:5432/${POSTGRES_DB:-padimate}
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      # Code execution stays OFF unless a sandboxed executor is wired.
+      CODE_EXECUTION_ENABLED: ${CODE_EXECUTION_ENABLED:-false}
+      DB_AUTO_CREATE: ${DB_AUTO_CREATE:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # redis is an optional/lazily-imported dependency (commented in
+    # requirements.txt); install it here so REDIS_URL above actually
+    # enables shared rate limiting instead of the in-memory fallback.
+    command: >
+      sh -c "pip install --no-cache-dir -r requirements.txt 'redis>=5,<6' &&
+             alembic upgrade head &&
+             gunicorn app:app --bind 0.0.0.0:5000 --timeout 300"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+volumes:
+  postgres-data:
+  redis-data:
+  backend-uploads:
