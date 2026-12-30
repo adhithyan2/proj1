@@ -1,0 +1,134 @@
+# LASAK EDU — Option A landing blueprint (Render backend + Postgres,
+# Vercel frontend). Prepared locally 2026-12-30; NOT deployed.
+# Full sequence + env table: docs/DEPLOY_OPTION_A.md
+#
+# Before first blueprint sync, confirm on render.com: plan names/prices
+# (starter web ~$7/mo, basic-256mb Postgres ~$6/mo at decision time),
+# region availability, and that preDeployCommand is available on the
+# chosen plan. If pre-deploy is unavailable, run the same migrate+seed
+# commands manually from the Render shell before opening traffic.
+#
+# Secrets: generateValue / sync:false only — no secret values in git.
+# DATABASE_URL is wired from the database below; do not paste it by hand.
+databases:
+  - name: lasak-edu-db
+    databaseName: lasak_edu
+    user: lasak_edu
+    plan: basic-256mb
+    region: singapore
+    # Postgres major version live-verified locally: 16.2 (Increment 8).
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: lasak-edu-backend
+    runtime: python
+    # Branch prepared locally; push is NOT yet authorised. After the
+    # branch lands upstream, either keep deploying from it or merge to
+    # main and change this to main (see checklist step 1).
+    branch: lasak-edu/full-platform
+    rootDir: backend
+    plan: starter
+    region: singapore
+    # Manual deploys until the pilot is stable: a push must never
+    # deploy by accident. Flip to true only by explicit decision.
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt
+    # Release step: migrations first, then idempotent curriculum seed.
+    # seed_lasak.py is safe to re-run (stable keys, preserves attempts
+    # and trainer-verified content). Never add --demo here.
+    preDeployCommand: >-
+      python -c "import authz; from alembic.config import main;
+      main(argv=['upgrade','head'])" && python seed_lasak.py
+    # 512 MB starter instance + scikit-learn/pandas: 1 worker, threads
+    # for I/O-bound AI calls. Revisit sizing under pilot load.
+    startCommand: >-
+      gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+      --timeout 300 --graceful-timeout 30
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: FLASK_ENV
+        value: production
+      - key: DB_AUTO_CREATE
+        value: "false"
+      - key: CODE_EXECUTION_ENABLED
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lasak-edu-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Exact Vercel production origin(s), comma-separated, no trailing
+      # slash. Set after the Vercel project exists, e.g.
+      # https://lasak-edu.vercel.app,https://learn.example.com
+      # Preview deployments need their own origin added deliberately.
+      - key: CORS_ORIGINS
+        sync: false
+      # Public frontend origin: password-reset links.
+      - key: FRONTEND_BASE_URL
+        sync: false
+      # Public base for certificate verification URLs.
+      - key: LASAK_PUBLIC_BASE_URL
+        sync: false
+      # AI: required for tutor/AI features; app runs without it.
+      # Set a hard spend cap in the Groq console BEFORE students use it.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LASAK_TUTOR_DAILY_LIMIT
+        value: "20"
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: AUTH_RATE_LIMIT_PER_MINUTE
+        value: "10"
+      # Optional integrations (leave unset to disable).
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: pilot
+      # Storage: local disk on Render is EPHEMERAL. Pilot uploads need
+      # either a Render persistent disk or S3-compatible storage
+      # (STORAGE_BACKEND=s3 + vars below + boto3 in requirements).
+      # Decide before real assignment submissions.
+      - key: STORAGE_BACKEND
+        value: local
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_REGION
+        sync: false
+      # REDIS_URL: only when the Key Value service below is enabled.
+      # Without it, rate limiting is per-process in-memory (fine for a
+      # single-instance pilot; required if scaling beyond 1 instance).
+      - key: REDIS_URL
+        sync: false
+
+  # --- Optional: Render Key Value (Redis) ~$10/mo at decision time ---
+  # Uncomment to provision, then set REDIS_URL above from its internal
+  # connection string and add `redis>=5,<6` to backend/requirements.txt
+  # (currently an optional, lazily-imported dependency).
+  # - type: keyvalue
+  #   name: lasak-edu-redis
+  #   plan: starter
+  #   region: singapore
+  #   maxmemoryPolicy: allkeys-lru
+  #   ipAllowList: []  # internal connections only

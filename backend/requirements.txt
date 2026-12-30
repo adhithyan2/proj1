@@ -1,0 +1,25 @@
+Flask==3.1.3
+gunicorn==23.0.0
+Flask-CORS==6.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Bcrypt==1.0.1
+scikit-learn==1.6.1
+pandas==2.2.3
+openpyxl==3.1.5
+numpy==2.2.4
+reportlab==4.3.1
+PyJWT==2.15.0
+python-dotenv==1.2.2
+pypdf>=5.0.0
+python-docx==1.2.0
+requests>=2.32.0
+Pillow>=10.0.0
+groq>=0.9.0
+psycopg2-binary>=2.9.9
+alembic>=1.14,<2.0
+
+# Optional integrations (lazily imported; app runs without them):
+# - redis: shared rate limiting when REDIS_URL is set
+# - boto3: S3-compatible storage when STORAGE_BACKEND=s3
+# redis>=5,<6
+# boto3>=1.34
